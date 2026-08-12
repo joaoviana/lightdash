@@ -10,7 +10,7 @@ import { lightdashApi } from '../../../api';
 
 export type CompiledMergeQuery = ApiCompiledMergeQueryResults;
 
-const compileMergeQuery = (
+export const compileMergeQuery = (
     projectUuid: string,
     mergeQuery: MergeQuery,
     parameters: ParametersValuesMap | undefined,
