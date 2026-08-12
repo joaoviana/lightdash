@@ -1,6 +1,6 @@
 import { FeatureFlags } from '@lightdash/common';
-import { ActionIcon, Group, SegmentedControl, Tooltip } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconPlus, IconX } from '@tabler/icons-react';
 import { type FC } from 'react';
 import MantineIcon from '../../../components/common/MantineIcon';
 import { useExplore } from '../../../hooks/useExplore';
@@ -10,12 +10,12 @@ import { useMergeSafe } from '../context/useMerge';
 import styles from './MergeTabStrip.module.css';
 
 /**
- * The merge entry point: a tab strip above the sidebar's field tree.
+ * The merge entry point: a row of real tabs above the sidebar's field tree.
  *
- * Solo, the strip is the current query's tab and a ghost "+" that starts a
- * merge. With a second query it becomes two tabs that swap the field tree
- * between the queries — and the "+" disappears, because a merge joins
- * exactly two.
+ * Solo, the row is the current query's tab and a quiet "+ Add query" tab —
+ * the affordance is structural, not a floating button. With a second query
+ * the row becomes two tabs that swap the field tree between the queries, and
+ * the add tab disappears, because a merge joins exactly two.
  */
 export const MergeTabStrip: FC = () => {
     const { data: mergeFlag } = useServerFeatureFlag(FeatureFlags.MergeQueries);
@@ -30,51 +30,74 @@ export const MergeTabStrip: FC = () => {
     );
 
     if (!merge || !tableName || mergeFlag?.enabled !== true) return null;
+    if (!merge.isMerging && merge.readOnly) return null;
 
     const labelA = exploreA?.label ?? 'Query A';
-
-    if (!merge.isMerging) {
-        if (merge.readOnly) return null;
-        return (
-            <Group gap="xs" wrap="nowrap">
-                <SegmentedControl
-                    size="xs"
-                    radius="md"
-                    value="a"
-                    data={[{ value: 'a', label: labelA }]}
-                />
-                <Tooltip label="Add Query B" position="right" withinPortal>
-                    <ActionIcon
-                        className={styles.ghostAdd}
-                        variant="default"
-                        radius="xl"
-                        size={24}
-                        onClick={merge.addQuery}
-                        aria-label="Add Query B"
-                        data-testid="MergeTabStrip/AddQueryB"
-                    >
-                        <MantineIcon icon={IconPlus} size={14} />
-                    </ActionIcon>
-                </Tooltip>
-            </Group>
-        );
-    }
-
     const labelB = exploreB?.label ?? 'Query B';
-    const collide = labelA === labelB;
+    const collide = merge.isMerging && labelA === labelB;
 
     return (
-        <SegmentedControl
-            size="xs"
-            radius="md"
-            value={merge.focus}
-            onChange={(value) => {
-                if (value === 'a' || value === 'b') merge.setFocus(value);
-            }}
-            data={[
-                { value: 'a', label: collide ? `${labelA} (A)` : labelA },
-                { value: 'b', label: collide ? `${labelB} (B)` : labelB },
-            ]}
-        />
+        <div className={styles.tabs}>
+            <UnstyledButton
+                className={styles.tab}
+                data-active={!merge.isMerging || merge.focus === 'a'}
+                onClick={() => {
+                    if (merge.isMerging) merge.setFocus('a');
+                }}
+            >
+                <span className={styles.dot} data-side="a" />
+                <Text span size="sm" fw={600} truncate>
+                    {collide ? `${labelA} (A)` : labelA}
+                </Text>
+            </UnstyledButton>
+
+            {merge.isMerging ? (
+                <UnstyledButton
+                    className={styles.tab}
+                    data-active={merge.focus === 'b'}
+                    onClick={() => merge.setFocus('b')}
+                    data-testid="MergeTabStrip/QueryBTab"
+                >
+                    <span className={styles.dot} data-side="b" />
+                    <Text span size="sm" fw={600} truncate>
+                        {collide ? `${labelB} (B)` : labelB}
+                    </Text>
+                    {!merge.readOnly && (
+                        <Tooltip label="Remove this query" withinPortal>
+                            <span
+                                className={styles.close}
+                                role="button"
+                                tabIndex={0}
+                                aria-label="Remove this query"
+                                data-testid="MergeTabStrip/RemoveQueryB"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    merge.removeQuery();
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        event.stopPropagation();
+                                        merge.removeQuery();
+                                    }
+                                }}
+                            >
+                                <MantineIcon icon={IconX} size={12} />
+                            </span>
+                        </Tooltip>
+                    )}
+                </UnstyledButton>
+            ) : (
+                <UnstyledButton
+                    className={`${styles.tab} ${styles.add}`}
+                    onClick={merge.addQuery}
+                    data-testid="MergeTabStrip/AddQueryB"
+                >
+                    <MantineIcon icon={IconPlus} size={13} />
+                    <Text span size="sm">
+                        Add query
+                    </Text>
+                </UnstyledButton>
+            )}
+        </div>
     );
 };

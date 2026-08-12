@@ -34,6 +34,7 @@ import {
     useExplorerDispatch,
     useExplorerSelector,
 } from '../../../features/explorer/store';
+import { MergeJoinBar } from '../../../features/mergeQuery/components/MergeJoinBar';
 import { MergeTabStrip } from '../../../features/mergeQuery/components/MergeTabStrip';
 import { QueryBTree } from '../../../features/mergeQuery/components/QueryBTree';
 import { useMergeSafe } from '../../../features/mergeQuery/context/useMerge';
@@ -234,8 +235,15 @@ const ExplorePanel: FC<ExplorePanelProps> = memo(({ onBack }) => {
                 }}
             >
                 <MergeTabStrip />
+                <MergeJoinBar />
 
-                <Group justify="space-between">
+                {/* The breadcrumbs, warnings and menu all belong to the
+                    first query's explore; shown above the second query's
+                    picker they read as its header, which they are not. */}
+                <Group
+                    justify="space-between"
+                    display={showQueryBTree ? 'none' : undefined}
+                >
                     <Group gap="xs">
                         <PageBreadcrumbs size="md" items={breadcrumbs} />
                         {explore.warnings && explore.warnings.length > 0 && (
