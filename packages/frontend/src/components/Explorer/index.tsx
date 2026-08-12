@@ -31,6 +31,7 @@ import {
     useExplorerDispatch,
     useExplorerSelector,
 } from '../../features/explorer/store';
+import { MergeSetupPanel } from '../../features/mergeQuery/components/MergeSetupPanel';
 import { useOrganization } from '../../hooks/organization/useOrganization';
 import { useParameters } from '../../hooks/parameters/useParameters';
 import { useCompiledSql } from '../../hooks/useCompiledSql';
@@ -253,6 +254,8 @@ const Explorer: FC<{ hideHeader?: boolean }> = memo(
                         ) : (
                             !savedChart && <RefreshDbtButton />
                         ))}
+
+                    {!isFullscreen && <MergeSetupPanel />}
 
                     {!isFullscreen &&
                         !!tableName &&
