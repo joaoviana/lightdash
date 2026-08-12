@@ -71,6 +71,10 @@ export const RefreshButton: FC<{ size?: MantineSize }> = memo(({ size }) => {
     // showing the answer to a question nobody asked.
     const merge = useMergeSetup();
     const canRunQuery = merge.isMerging ? merge.canRun : isValidQuery;
+    // A merge blocks the run for a reason it can name; a silently disabled
+    // button makes the user hunt the sidebar for it.
+    const mergeBlockedReason =
+        merge.isMerging && !merge.canRun ? merge.blockingReason : null;
 
     const { track } = useTracking();
 
@@ -91,25 +95,34 @@ export const RefreshButton: FC<{ size?: MantineSize }> = memo(({ size }) => {
             <Button.Group>
                 <Tooltip
                     label={
-                        <Group gap="xxs">
-                            <Kbd fw={600}>
-                                {os === 'macos' || os === 'ios' ? '⌘' : 'ctrl'}
-                            </Kbd>
+                        mergeBlockedReason ?? (
+                            <Group gap="xxs">
+                                <Kbd fw={600}>
+                                    {os === 'macos' || os === 'ios'
+                                        ? '⌘'
+                                        : 'ctrl'}
+                                </Kbd>
 
-                            <Text fw={600}>+</Text>
+                                <Text fw={600}>+</Text>
 
-                            <Kbd fw={600}>Enter</Kbd>
-                        </Group>
+                                <Kbd fw={600}>Enter</Kbd>
+                            </Group>
+                        )
                     }
                     position="bottom"
                     withArrow
                     withinPortal
-                    disabled={isLoading || !canRunQuery}
+                    disabled={
+                        isLoading || (!canRunQuery && !mergeBlockedReason)
+                    }
                 >
                     <Button
                         size={size}
                         pr={limit ? 'xs' : undefined}
-                        disabled={!canRunQuery}
+                        // data-disabled keeps the button hoverable so the
+                        // tooltip can say why the merge cannot run yet.
+                        disabled={!canRunQuery && !mergeBlockedReason}
+                        data-disabled={mergeBlockedReason ? true : undefined}
                         leftSection={<MantineIcon icon={IconPlayerPlay} />}
                         loading={isLoading || !!merge.isRunning}
                         onClick={onClick}
