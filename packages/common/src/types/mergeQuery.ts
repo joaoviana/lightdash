@@ -96,8 +96,11 @@ export type MergeFieldMeta = {
     timestampDomain?: TimestampDomain;
 };
 
-/** Field metadata by field id, for every field named in a join key. */
-export type MergeFieldTypes = Record<FieldId, MergeFieldMeta>;
+/** Field metadata by source and field id for every field named in a join key. */
+export type MergeFieldTypes = Record<
+    MergeQuerySource['id'],
+    Record<FieldId, MergeFieldMeta>
+>;
 
 /**
  * Types that can be compared across a join without the warehouse guessing.
@@ -304,14 +307,16 @@ export const validateMergeQuery = (
     if (mergeQuery.fillMissingDates && fieldTypes !== undefined) {
         const soleKeyIsTemporal =
             joinKey.length === 1 &&
-            Object.values(joinKey[0].fieldIdBySourceId).some((fieldId) => {
-                const meta = fieldTypes[fieldId];
-                return (
-                    meta !== undefined &&
-                    getTypeClass(meta.type) === 'temporal' &&
-                    meta.timeInterval != null
-                );
-            });
+            Object.entries(joinKey[0].fieldIdBySourceId).some(
+                ([sourceId, fieldId]) => {
+                    const meta = fieldTypes[sourceId]?.[fieldId];
+                    return (
+                        meta !== undefined &&
+                        getTypeClass(meta.type) === 'temporal' &&
+                        meta.timeInterval != null
+                    );
+                },
+            );
         if (!soleKeyIsTemporal) {
             errors.push({
                 kind: MergeQueryErrorKind.FILL_REQUIRES_TEMPORAL_KEY,
@@ -363,9 +368,9 @@ export const validateMergeQuery = (
             return;
         }
 
-        const joined = Object.values(part.fieldIdBySourceId).flatMap(
-            (fieldId) => {
-                const meta = fieldTypes[fieldId];
+        const joined = Object.entries(part.fieldIdBySourceId).flatMap(
+            ([sourceId, fieldId]) => {
+                const meta = fieldTypes[sourceId]?.[fieldId];
                 return meta === undefined ? [] : [{ fieldId, meta }];
             },
         );
