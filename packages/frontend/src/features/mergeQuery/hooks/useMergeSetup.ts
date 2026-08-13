@@ -1,13 +1,13 @@
 import {
     DimensionType,
+    convertItemTypeToDimensionType,
+    getItemLabelWithoutTableName,
     getItemMap,
     getUnaccountedDimensions,
+    isCustomDimension,
     isDimension,
-    isField,
     MergeQueryErrorKind,
     validateMergeQuery,
-    type Dimension,
-    type Explore,
     type MergeFieldTypes,
     type MergeQuery,
     type MetricQuery,
@@ -46,6 +46,43 @@ export const useMergeSetup = () => {
         refetchOnMount: false,
     });
 
+    const metricQueryB = useMemo<MetricQuery>(
+        () => ({
+            exploreName: queryB.exploreName ?? '',
+            dimensions: queryB.dimensions,
+            metrics: queryB.metrics,
+            filters: filtersB,
+            sorts: [],
+            limit: metricQuery.limit,
+            tableCalculations: [],
+        }),
+        [filtersB, queryB, metricQuery.limit],
+    );
+    const itemMapA = useMemo(
+        () =>
+            exploreA
+                ? getItemMap(
+                      exploreA,
+                      metricQuery.additionalMetrics,
+                      metricQuery.tableCalculations,
+                      metricQuery.customDimensions,
+                  )
+                : {},
+        [exploreA, metricQuery],
+    );
+    const itemMapB = useMemo(
+        () =>
+            exploreB
+                ? getItemMap(
+                      exploreB,
+                      metricQueryB.additionalMetrics,
+                      metricQueryB.tableCalculations,
+                      metricQueryB.customDimensions,
+                  )
+                : {},
+        [exploreB, metricQueryB],
+    );
+
     /**
      * The best joinable pair among what each query already selects: matching
      * type class, matching grain for dates, dates preferred over everything
@@ -58,8 +95,6 @@ export const useMergeSetup = () => {
         fieldB: string;
     } | null>(() => {
         if (!exploreA || !exploreB) return null;
-        const mapA = getItemMap(exploreA);
-        const mapB = getItemMap(exploreB);
         const classOf = (type: DimensionType) =>
             type === DimensionType.DATE || type === DimensionType.TIMESTAMP
                 ? 'temporal'
@@ -68,17 +103,28 @@ export const useMergeSetup = () => {
         let best: { fieldA: string; fieldB: string } | null = null;
         let bestScore = 0;
         metricQuery.dimensions.forEach((fieldA) => {
-            const itemA = mapA[fieldA];
-            if (!itemA || !isDimension(itemA)) return;
+            const itemA = itemMapA[fieldA];
+            if (!itemA || (!isDimension(itemA) && !isCustomDimension(itemA)))
+                return;
             queryB.dimensions.forEach((fieldB) => {
-                const itemB = mapB[fieldB];
-                if (!itemB || !isDimension(itemB)) return;
-                if (classOf(itemA.type) !== classOf(itemB.type)) return;
-                const isTemporal = classOf(itemA.type) === 'temporal';
+                const itemB = itemMapB[fieldB];
+                if (
+                    !itemB ||
+                    (!isDimension(itemB) && !isCustomDimension(itemB))
+                )
+                    return;
+                const typeA = convertItemTypeToDimensionType(itemA);
+                const typeB = convertItemTypeToDimensionType(itemB);
+                if (classOf(typeA) !== classOf(typeB)) return;
+                const isTemporal = classOf(typeA) === 'temporal';
                 if (
                     isTemporal &&
-                    (itemA.timeInterval ?? null) !==
-                        (itemB.timeInterval ?? null)
+                    (isDimension(itemA)
+                        ? (itemA.timeInterval ?? null)
+                        : null) !==
+                        (isDimension(itemB)
+                            ? (itemB.timeInterval ?? null)
+                            : null)
                 ) {
                     return;
                 }
@@ -92,7 +138,14 @@ export const useMergeSetup = () => {
             });
         });
         return best;
-    }, [exploreA, exploreB, metricQuery.dimensions, queryB.dimensions]);
+    }, [
+        exploreA,
+        exploreB,
+        itemMapA,
+        itemMapB,
+        metricQuery.dimensions,
+        queryB.dimensions,
+    ]);
 
     // The first key part defaults to the suggested pair, falling back to each
     // query's first dimension while the explores are still loading. Further
@@ -125,25 +178,10 @@ export const useMergeSetup = () => {
     // calls these things. Everything the user reads says the label.
     const labelFor = useCallback(
         (fieldId: string) => {
-            const item =
-                (exploreA ? getItemMap(exploreA)[fieldId] : undefined) ??
-                (exploreB ? getItemMap(exploreB)[fieldId] : undefined);
-            return item && isField(item) ? item.label : fieldId;
+            const item = itemMapA[fieldId] ?? itemMapB[fieldId];
+            return item ? getItemLabelWithoutTableName(item) : fieldId;
         },
-        [exploreA, exploreB],
-    );
-
-    const metricQueryB = useMemo<MetricQuery>(
-        () => ({
-            exploreName: queryB.exploreName ?? '',
-            dimensions: queryB.dimensions,
-            metrics: queryB.metrics,
-            filters: filtersB,
-            sorts: [],
-            limit: metricQuery.limit,
-            tableCalculations: [],
-        }),
-        [filtersB, queryB, metricQuery.limit],
+        [itemMapA, itemMapB],
     );
 
     // Either query can be the finer-grained one. Both are checked, because a
@@ -193,21 +231,25 @@ export const useMergeSetup = () => {
     // the same icons and labels as every other field picker.
     const joinItemsA = useMemo(
         () =>
-            exploreA
-                ? metricQuery.dimensions
-                      .map((id) => getItemMap(exploreA)[id])
-                      .filter((item): item is Dimension => !!item)
-                : [],
-        [exploreA, metricQuery.dimensions],
+            metricQuery.dimensions
+                .map((id) => itemMapA[id])
+                .filter(
+                    (item) =>
+                        !!item &&
+                        (isDimension(item) || isCustomDimension(item)),
+                ),
+        [itemMapA, metricQuery.dimensions],
     );
     const joinItemsB = useMemo(
         () =>
-            exploreB
-                ? queryB.dimensions
-                      .map((id) => getItemMap(exploreB)[id])
-                      .filter((item): item is Dimension => !!item)
-                : [],
-        [exploreB, queryB.dimensions],
+            queryB.dimensions
+                .map((id) => itemMapB[id])
+                .filter(
+                    (item) =>
+                        !!item &&
+                        (isDimension(item) || isCustomDimension(item)),
+                ),
+        [itemMapB, queryB.dimensions],
     );
 
     // What people call these tables, not what dbt does.
@@ -253,25 +295,30 @@ export const useMergeSetup = () => {
     // making the user press Run to find out is a round trip for an answer we
     // already have.
     const joinFieldTypes = useMemo<MergeFieldTypes>(() => {
-        const collect = (explore: Explore | undefined) =>
-            explore
-                ? Object.entries(getItemMap(explore)).flatMap(([id, item]) =>
-                      isDimension(item)
-                          ? [
-                                [
-                                    id,
-                                    {
-                                        type: item.type,
-                                        timeInterval: item.timeInterval ?? null,
-                                        timestampDomain: item.timestampDomain,
-                                    },
-                                ] as const,
-                            ]
-                          : [],
-                  )
-                : [];
-        return Object.fromEntries([...collect(exploreA), ...collect(exploreB)]);
-    }, [exploreA, exploreB]);
+        const collect = (itemMap: typeof itemMapA) =>
+            Object.entries(itemMap).flatMap(([id, item]) =>
+                isDimension(item) || isCustomDimension(item)
+                    ? [
+                          [
+                              id,
+                              {
+                                  type: convertItemTypeToDimensionType(item),
+                                  timeInterval: isDimension(item)
+                                      ? (item.timeInterval ?? null)
+                                      : null,
+                                  timestampDomain: isDimension(item)
+                                      ? item.timestampDomain
+                                      : undefined,
+                              },
+                          ] as const,
+                      ]
+                    : [],
+            );
+        return {
+            [SOURCE_A]: Object.fromEntries(collect(itemMapA)),
+            [SOURCE_B]: Object.fromEntries(collect(itemMapB)),
+        };
+    }, [itemMapA, itemMapB]);
 
     const joinKeyErrors = useMemo(
         () =>
