@@ -486,12 +486,8 @@ export type MergeTerminalWrapper = {
     /** ORDER BY terms in output-alias space, already quoted for the dialect. */
     orderBy: string[];
     limit: number | null;
-    /**
-     * Select-list SQL producing the `__merge_truncated` guard column, or null
-     * when no source is capped. Self-contained: it re-probes the capped
-     * sources, so it works at any layer of the statement.
-     */
-    truncatedColumnSql: string | null;
+    /** Boolean SQL expression that is true when a source exceeded its cap. */
+    sourceLimitExceededSql: string | null;
 };
 
 /**
@@ -537,6 +533,9 @@ export type ApiCompiledMergeQueryResults = {
  * refuses the result rather than showing a partial join.
  */
 export const MERGE_TRUNCATED_COLUMN = '__merge_truncated';
+
+/** Internal marker that distinguishes the empty-result guard row from data. */
+export const MERGE_ROW_PRESENT_COLUMN = '__merge_row_present';
 
 /**
  * Table merged columns that belong to no single source are attributed to:
