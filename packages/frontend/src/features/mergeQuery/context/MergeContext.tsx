@@ -12,6 +12,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type FC,
     type PropsWithChildren,
@@ -94,6 +95,13 @@ export const MergeProvider: FC<
         restored?.joinType ?? MergeJoinType.FULL,
     );
     const [filtersB, setFiltersB] = useState<Filters>(restored?.filtersB ?? {});
+    const activeRun = useRef(0);
+    const [runState, setRunState] = useState<{
+        isRunning: boolean;
+        errors: MergeQueryError[];
+        started: ApiExecuteAsyncMetricQueryResults | null;
+        error: ApiError | null;
+    }>({ isRunning: false, errors: [], started: null, error: null });
 
     const addQuery = useCallback(() => {
         setIsMerging(true);
@@ -101,11 +109,18 @@ export const MergeProvider: FC<
     }, []);
 
     const removeQuery = useCallback(() => {
+        activeRun.current += 1;
         setIsMerging(false);
         setFocus('a');
         setQueryB(EMPTY_QUERY_B);
         setJoinParts([{ fieldA: null, fieldB: null }]);
         setFiltersB({});
+        setRunState({
+            isRunning: false,
+            errors: [],
+            started: null,
+            error: null,
+        });
     }, []);
 
     const setExploreB = useCallback((exploreName: string | null) => {
@@ -198,19 +213,18 @@ export const MergeProvider: FC<
         setSearchParams,
     ]);
 
-    // Plain state rather than a mutation: the run belongs to this screen and
-    // nothing else, so there is no cache identity to gain — and a mutation
-    // observer failing to notify is exactly the class of bug this replaces.
-    const [runState, setRunState] = useState<{
-        isRunning: boolean;
-        errors: MergeQueryError[];
-        started: ApiExecuteAsyncMetricQueryResults | null;
-        error: ApiError | null;
-    }>({ isRunning: false, errors: [], started: null, error: null });
+    useEffect(
+        () => () => {
+            activeRun.current += 1;
+        },
+        [],
+    );
 
     const run = useCallback(
         (mergeQuery: MergeQuery, parameters?: ParametersValuesMap) => {
             if (!projectUuid) return;
+            const runId = activeRun.current + 1;
+            activeRun.current = runId;
             setRunState({
                 isRunning: true,
                 errors: [],
@@ -218,22 +232,24 @@ export const MergeProvider: FC<
                 error: null,
             });
             executeMergeQuery(projectUuid, mergeQuery, parameters)
-                .then((result) =>
+                .then((result) => {
+                    if (activeRun.current !== runId) return;
                     setRunState({
                         isRunning: false,
                         errors: result.errors,
                         started: result.started,
                         error: null,
-                    }),
-                )
-                .catch((error: ApiError) =>
+                    });
+                })
+                .catch((error: ApiError) => {
+                    if (activeRun.current !== runId) return;
                     setRunState({
                         isRunning: false,
                         errors: [],
                         started: null,
                         error,
-                    }),
-                );
+                    });
+                });
         },
         [projectUuid],
     );

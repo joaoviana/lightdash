@@ -60,7 +60,7 @@ const SaveChartButton: FC<{
     // Merge state lives outside the explorer store, so it is attached at save
     // time rather than arriving with the chart version — and its changes are
     // tracked here too, or editing only the merge would leave Save inert.
-    const merge = useSavedMerge();
+    const { merge, isValid: isMergeValid } = useSavedMerge();
     const hasMergeChanges = useMemo(() => {
         const saved = savedChart?.merge ?? null;
         if (merge === null || saved === null) return merge !== saved;
@@ -170,6 +170,7 @@ const SaveChartButton: FC<{
         !unsavedChartVersion.tableName ||
         !hasUnsavedChanges ||
         foundCustomMetricWithDuplicateId ||
+        !isMergeValid ||
         !!missingRequiredParameters?.length;
 
     const handleSaveChart = () => {
@@ -195,6 +196,7 @@ const SaveChartButton: FC<{
         // one there); the main app keeps requiring changes
         (!hasUnsavedChanges && !isEmbedded) ||
         foundCustomMetricWithDuplicateId ||
+        !isMergeValid ||
         !!missingRequiredParameters?.length;
 
     return (
@@ -202,9 +204,11 @@ const SaveChartButton: FC<{
             <Button.Group>
                 <Tooltip
                     label={
-                        'A custom metric ID matches an existing table metric. Rename it to avoid conflicts.'
+                        !isMergeValid
+                            ? 'Finish configuring the merge before saving.'
+                            : 'A custom metric ID matches an existing table metric. Rename it to avoid conflicts.'
                     }
-                    disabled={!foundCustomMetricWithDuplicateId}
+                    disabled={isMergeValid && !foundCustomMetricWithDuplicateId}
                     withinPortal
                     multiline
                     position={'bottom'}

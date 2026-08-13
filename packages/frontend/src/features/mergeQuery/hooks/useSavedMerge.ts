@@ -1,68 +1,38 @@
-import { type SavedMergeQuery } from '@lightdash/common';
+import { type MergeQuery, type SavedMergeQuery } from '@lightdash/common';
 import { useMemo } from 'react';
-import { selectMetricQuery, useExplorerSelector } from '../../explorer/store';
-import { useMerge } from '../context/useMerge';
+import { SOURCE_A, SOURCE_B } from '../constants';
+import { useMergeSetup } from './useMergeSetup';
 
-/**
- * The chart's merge in the shape it is stored in, or null when the chart has
- * no merge or the one being built is not yet complete.
- *
- * Merge state lives outside the explorer store, so the save paths have to ask
- * for it rather than finding it on the chart version they already hold. A
- * half-built merge returns null: saving a relationship with a missing side
- * would produce a chart that cannot be run.
- */
-export const useSavedMerge = (): SavedMergeQuery | null => {
-    const metricQuery = useExplorerSelector(selectMetricQuery);
-    const { isMerging, queryB, joinParts, joinType, filtersB } = useMerge();
+export const toSavedMerge = (mergeQuery: MergeQuery): SavedMergeQuery => {
+    const secondQuery = mergeQuery.sources.find(
+        (source) => source.id === SOURCE_B,
+    );
+    if (!secondQuery) {
+        throw new Error('A saved merge requires Query B.');
+    }
+
+    return {
+        secondQuery: { metricQuery: secondQuery.metricQuery },
+        joinKey: mergeQuery.joinKey.map((part) => ({
+            name: part.name,
+            chartFieldId: part.fieldIdBySourceId[SOURCE_A],
+            secondFieldId: part.fieldIdBySourceId[SOURCE_B],
+        })),
+        joinType: mergeQuery.joinType,
+        tableCalculations: mergeQuery.tableCalculations,
+    };
+};
+
+/** Runtime and persistence consume the same validated merge definition. */
+export const useSavedMerge = (): {
+    merge: SavedMergeQuery | null;
+    isValid: boolean;
+} => {
+    const { isMerging, canRun, mergeQuery } = useMergeSetup();
 
     return useMemo(() => {
-        if (!isMerging || !queryB.exploreName || queryB.metrics.length === 0) {
-            return null;
-        }
-
-        const parts = joinParts
-            .map((part, index) => ({
-                fieldA:
-                    part.fieldA ??
-                    (index === 0 ? (metricQuery.dimensions[0] ?? null) : null),
-                fieldB:
-                    part.fieldB ??
-                    (index === 0 ? (queryB.dimensions[0] ?? null) : null),
-            }))
-            .filter(
-                (part): part is { fieldA: string; fieldB: string } =>
-                    !!part.fieldA && !!part.fieldB,
-            );
-        if (parts.length === 0) return null;
-
-        return {
-            secondQuery: {
-                metricQuery: {
-                    exploreName: queryB.exploreName,
-                    dimensions: queryB.dimensions,
-                    metrics: queryB.metrics,
-                    filters: filtersB,
-                    sorts: [],
-                    limit: metricQuery.limit,
-                    tableCalculations: [],
-                },
-            },
-            joinKey: parts.map((part, index) => ({
-                name: `k${index}`,
-                chartFieldId: part.fieldA,
-                secondFieldId: part.fieldB,
-            })),
-            joinType,
-            tableCalculations: [],
-        };
-    }, [
-        isMerging,
-        queryB,
-        joinParts,
-        joinType,
-        filtersB,
-        metricQuery.dimensions,
-        metricQuery.limit,
-    ]);
+        if (!isMerging) return { merge: null, isValid: true };
+        if (!canRun || !mergeQuery) return { merge: null, isValid: false };
+        return { merge: toSavedMerge(mergeQuery), isValid: true };
+    }, [isMerging, canRun, mergeQuery]);
 };

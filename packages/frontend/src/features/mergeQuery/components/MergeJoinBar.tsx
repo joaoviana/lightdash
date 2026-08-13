@@ -2,6 +2,7 @@ import { FeatureFlags, getItemId, MergeJoinType } from '@lightdash/common';
 import {
     ActionIcon,
     Anchor,
+    Box,
     Group,
     SegmentedControl,
     Text,
@@ -28,7 +29,7 @@ const Note: FC<{ tone: 'muted' | 'warn'; children: ReactNode }> = ({
     tone,
     children,
 }) => (
-    <div className={styles.note}>
+    <Box className={styles.note}>
         <MantineIcon
             className={styles.noteIcon}
             icon={tone === 'warn' ? IconAlertTriangle : IconInfoCircle}
@@ -37,7 +38,7 @@ const Note: FC<{ tone: 'muted' | 'warn'; children: ReactNode }> = ({
         <Text size="xs" c={tone === 'warn' ? undefined : 'dimmed'}>
             {children}
         </Text>
-    </div>
+    </Box>
 );
 
 /**
@@ -129,11 +130,11 @@ export const MergeJoinBar: FC = () => {
     );
 
     return (
-        <div className={styles.root}>
+        <Box className={styles.root}>
             {/* The bar and its expanded editor are one attached shape; only
                 the notes below get breathing room. */}
-            <div>
-                <div className={styles.bar} data-expanded={expanded}>
+            <Box>
+                <Box className={styles.bar} data-expanded={expanded}>
                     <Text className={styles.summary} span truncate>
                         {summary}
                     </Text>
@@ -148,14 +149,14 @@ export const MergeJoinBar: FC = () => {
                             {expanded ? 'Done' : 'Edit'}
                         </Anchor>
                     )}
-                </div>
+                </Box>
 
                 {expanded && (
-                    <div className={styles.editor}>
+                    <Box className={styles.editor}>
                         {effectiveParts.map((part, index) => (
                             // eslint-disable-next-line react/no-array-index-key
-                            <div className={styles.pair} key={index}>
-                                <div className={styles.pairHeader}>
+                            <Box className={styles.pair} key={index}>
+                                <Box className={styles.pairHeader}>
                                     <Text span size="xs" c="dimmed">
                                         {exploreALabel} matches{' '}
                                         {exploreBLabel ?? 'Query B'} on
@@ -176,7 +177,7 @@ export const MergeJoinBar: FC = () => {
                                             />
                                         </ActionIcon>
                                     )}
-                                </div>
+                                </Box>
                                 <FieldSelect
                                     size="xs"
                                     placeholder="field in this query"
@@ -218,7 +219,7 @@ export const MergeJoinBar: FC = () => {
                                     }
                                     disabled={joinItemsB.length === 0}
                                 />
-                            </div>
+                            </Box>
                         ))}
 
                         <Anchor
@@ -256,7 +257,7 @@ export const MergeJoinBar: FC = () => {
                                             multiline
                                             w={260}
                                         >
-                                            <span>{option.label}</span>
+                                            <Text span>{option.label}</Text>
                                         </Tooltip>
                                     ),
                                 }))}
@@ -266,9 +267,9 @@ export const MergeJoinBar: FC = () => {
                         {/* What the current choice does, in the terms of this
                         merge, so the trade-off reads without hovering. */}
                         <Note tone="muted">{activeKeep.help}</Note>
-                    </div>
+                    </Box>
                 )}
-            </div>
+            </Box>
 
             {blockingReason && !expanded && (
                 <Note tone="muted">{blockingReason}</Note>
@@ -304,6 +305,6 @@ export const MergeJoinBar: FC = () => {
                     {mergeError.error?.message ?? 'Something went wrong'}
                 </Note>
             )}
-        </div>
+        </Box>
     );
 };

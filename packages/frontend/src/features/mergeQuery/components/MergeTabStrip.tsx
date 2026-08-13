@@ -1,5 +1,5 @@
 import { FeatureFlags } from '@lightdash/common';
-import { Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { Box, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { type FC } from 'react';
 import MantineIcon from '../../../components/common/MantineIcon';
@@ -37,7 +37,7 @@ export const MergeTabStrip: FC = () => {
     const collide = merge.isMerging && labelA === labelB;
 
     return (
-        <div className={styles.tabs}>
+        <Box className={styles.tabs}>
             <UnstyledButton
                 className={styles.tab}
                 data-active={!merge.isMerging || merge.focus === 'a'}
@@ -45,7 +45,7 @@ export const MergeTabStrip: FC = () => {
                     if (merge.isMerging) merge.setFocus('a');
                 }}
             >
-                <span className={styles.dot} data-side="a" />
+                <Box component="span" className={styles.dot} data-side="a" />
                 <Text span size="sm" fw={600} truncate>
                     {collide ? `${labelA} (A)` : labelA}
                 </Text>
@@ -58,13 +58,18 @@ export const MergeTabStrip: FC = () => {
                     onClick={() => merge.setFocus('b')}
                     data-testid="MergeTabStrip/QueryBTab"
                 >
-                    <span className={styles.dot} data-side="b" />
+                    <Box
+                        component="span"
+                        className={styles.dot}
+                        data-side="b"
+                    />
                     <Text span size="sm" fw={600} truncate>
                         {collide ? `${labelB} (B)` : labelB}
                     </Text>
                     {!merge.readOnly && (
                         <Tooltip label="Remove this query" withinPortal>
-                            <span
+                            <Box
+                                component="span"
                                 className={styles.close}
                                 role="button"
                                 tabIndex={0}
@@ -82,7 +87,7 @@ export const MergeTabStrip: FC = () => {
                                 }}
                             >
                                 <MantineIcon icon={IconX} size={12} />
-                            </span>
+                            </Box>
                         </Tooltip>
                     )}
                 </UnstyledButton>
@@ -98,6 +103,6 @@ export const MergeTabStrip: FC = () => {
                     </Text>
                 </UnstyledButton>
             )}
-        </div>
+        </Box>
     );
 };

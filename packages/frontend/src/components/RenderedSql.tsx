@@ -4,6 +4,7 @@ import {
     Box,
     Loader,
     Stack,
+    Text,
     Title,
     useMantineColorScheme,
 } from '@mantine/core';
@@ -107,21 +108,21 @@ export const RenderedSql: FC<RenderedSqlProps> = ({
 
     if (error?.error.message) {
         return (
-            <div style={{ margin: 10 }}>
+            <Box m="sm">
                 <Alert
                     icon={<IconAlertCircle size="1rem" />}
                     title="Compilation error"
                     color="red"
                     variant="filled"
                 >
-                    <p>{error.error.message}</p>
+                    <Text>{error.error.message}</Text>
                 </Alert>
-            </div>
+            </Box>
         );
     } else if (error?.error.data) {
         // Validation error
         return (
-            <div style={{ margin: 10 }}>
+            <Box m="sm">
                 <Alert
                     icon={<IconAlertCircle size="1rem" />}
                     title="Compilation error"
@@ -131,19 +132,21 @@ export const RenderedSql: FC<RenderedSqlProps> = ({
                     {Object.entries(error.error.data).map(
                         ([key, validation]) => {
                             return (
-                                <p key={key}>{JSON.stringify(validation)}</p>
+                                <Text key={key}>
+                                    {JSON.stringify(validation)}
+                                </Text>
                             );
                         },
                     )}
                 </Alert>
-            </div>
+            </Box>
         );
     }
 
     return (
         <Stack gap={0} h="100%">
             {mergeCompileErrors.length > 0 && (
-                <div style={{ margin: 10 }}>
+                <Box m="sm">
                     <Alert
                         icon={<IconAlertCircle size="1rem" />}
                         title="This merge cannot compile"
@@ -151,17 +154,17 @@ export const RenderedSql: FC<RenderedSqlProps> = ({
                         variant="filled"
                     >
                         {mergeCompileErrors.map((mergeError) => (
-                            <p
+                            <Text
                                 key={`${mergeError.kind}-${mergeError.sourceId ?? ''}`}
                             >
                                 {mergeError.message}
-                            </p>
+                            </Text>
                         ))}
                     </Alert>
-                </div>
+                </Box>
             )}
             {data?.compilationErrors && data.compilationErrors.length > 0 && (
-                <div style={{ margin: 10 }}>
+                <Box m="sm">
                     <Alert
                         icon={<IconAlertCircle size="1rem" />}
                         title="Compilation error"
@@ -170,11 +173,11 @@ export const RenderedSql: FC<RenderedSqlProps> = ({
                     >
                         {data.compilationErrors.map(
                             (errorMsg: string, index: number) => (
-                                <p key={index}>{errorMsg}</p>
+                                <Text key={index}>{errorMsg}</Text>
                             ),
                         )}
                     </Alert>
-                </div>
+                </Box>
             )}
             <Box flex={1}>
                 <Editor
