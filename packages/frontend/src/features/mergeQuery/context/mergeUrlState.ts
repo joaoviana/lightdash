@@ -30,6 +30,8 @@ type SerializedMerge = {
     j: MergeJoinType;
     /** Query B's filters ("where"). */
     w: Filters;
+    a?: MergeQueryBState['additionalMetrics'];
+    c?: MergeQueryBState['customDimensions'];
     f: MergeFocus;
 };
 
@@ -50,6 +52,8 @@ export const serializeMergeState = (state: MergeUrlState): string =>
         k: state.joinParts.map((part) => [part.fieldA, part.fieldB]),
         j: state.joinType,
         w: state.filtersB,
+        a: state.queryB.additionalMetrics,
+        c: state.queryB.customDimensions,
         f: state.focus,
     } satisfies SerializedMerge);
 
@@ -92,6 +96,8 @@ export const parseMergeState = (raw: string | null): MergeUrlState | null => {
             exploreName: typeof value.e === 'string' ? value.e : null,
             dimensions: asStringArray(value.d),
             metrics: asStringArray(value.m),
+            additionalMetrics: value.a,
+            customDimensions: value.c,
         },
         joinParts: asJoinParts(value.k),
         joinType: isJoinType(value.j) ? value.j : MergeJoinType.FULL,

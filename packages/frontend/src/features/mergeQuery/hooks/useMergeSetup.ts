@@ -55,6 +55,8 @@ export const useMergeSetup = () => {
             sorts: [],
             limit: metricQuery.limit,
             tableCalculations: [],
+            additionalMetrics: queryB.additionalMetrics,
+            customDimensions: queryB.customDimensions,
         }),
         [filtersB, queryB, metricQuery.limit],
     );

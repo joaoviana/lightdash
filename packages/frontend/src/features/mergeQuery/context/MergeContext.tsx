@@ -50,6 +50,8 @@ const fromSavedMerge = (saved: SavedMergeQuery) => ({
         exploreName: saved.secondQuery.metricQuery.exploreName,
         dimensions: saved.secondQuery.metricQuery.dimensions,
         metrics: saved.secondQuery.metricQuery.metrics,
+        additionalMetrics: saved.secondQuery.metricQuery.additionalMetrics,
+        customDimensions: saved.secondQuery.metricQuery.customDimensions,
     },
     joinParts: saved.joinKey.map((part) => ({
         fieldA: part.chartFieldId,

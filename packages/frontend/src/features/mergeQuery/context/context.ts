@@ -18,6 +18,9 @@ export type MergeQueryBState = {
     exploreName: string | null;
     dimensions: string[];
     metrics: string[];
+    /** Keep saved-query-only fields intact while the merge is edited. */
+    additionalMetrics?: MetricQuery['additionalMetrics'];
+    customDimensions?: MetricQuery['customDimensions'];
 };
 
 /** One part of the join key: the field each query contributes. */
